@@ -1,0 +1,24 @@
+# Fetches the resorts' snow reports into snow.json a few times a day (tools/fetch_snow.py)
+# and commits it only when a figure changed. Times are UTC: 05:10-19:10, every 2 hours,
+# which is 06:10-20:10 in Vienna in winter. Can also be started by hand (Actions tab).
+name: Schneebericht
+on:
+  schedule:
+    - cron: '10 5-19/2 * * *'
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency: snow
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: python3 tools/fetch_snow.py
+      - name: Commit if changed
+        run: |
+          git add snow.json
+          if git diff --cached --quiet; then echo "unchanged"; exit 0; fi
+          git -c user.name="powder-bot" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" commit -m "Schneebericht aktualisiert"
+          git push
