@@ -1,4 +1,4 @@
-const CACHE = 'powder-v2';
+const CACHE = 'powder-v3';
 // app.js and style.css are left out: index.html loads them with a ?v= cache-buster that
 // changes every release, so they're cached under their real, versioned URL as they're used.
 const ASSETS = ['./', './index.html', './manifest.json', './icon-192.png', './icon-512.png'];

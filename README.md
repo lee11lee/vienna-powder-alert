@@ -25,9 +25,12 @@ the top of `app.js` to change them).
 Daily `snowfall_sum` from [Open-Meteo](https://open-meteo.com/) (free, no API key), fetched
 straight from the phone in one request for all areas. "Heute + Morgen" is today's plus
 tomorrow's daily total, the same number the Streamlit app called "Neuschnee Morgen".
-Snow depth is Open-Meteo's hourly `snow_depth` (modelled snow on the ground at the grid
-point's elevation, converted to cm). It knows nothing about artificial snow or grooming, so
-it can differ a lot from the piste depth a resort reports; Bergfex has that. The last
+Snow depth is measured: the latest `SCHNEE` value (cm) from the nearest GeoSphere Austria
+TAWES station (Semmering, Mönichkirchen, Mariazell, Lunz am See; `STATIONS` in `app.js`),
+CC BY 4.0. Stations stand in villages or on passes, so this is natural snow, not the piste
+depth a resort reports (Bergfex has that, but offers no API and blocks automated access).
+If GeoSphere can't be reached, the app falls back to Open-Meteo's modelled `snow_depth`,
+which also gives the "Morgen Abend" forecast on the detail page. The last
 result is kept on the device, so the app opens offline and shows when that data is from.
 It reloads on launch and whenever you come back to it after 15 minutes.
 
