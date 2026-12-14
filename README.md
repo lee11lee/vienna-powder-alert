@@ -7,14 +7,14 @@ Streamlit version (`app.py`), which needed a Python server.
 
 ## What it shows
 - **Powder**: the alarm (default: 30 cm or more today + tomorrow in the best area) and the
-  top 3 spots, each with the current snow depth, yesterday's snow, a 7-day sparkline and a
+  top 3 spots, each with the reported snow depth (mountain / valley), yesterday's snow, a 7-day sparkline and a
   Bergfex link.
 - **Gebiete**: all six areas with their snow depth, sorted by new snow, snow depth or drive
   time from Vienna.
 - **Karte**: the areas and Vienna to scale; marker size = snow today + tomorrow, blue from
   10 cm. No map tiles, so it works offline too.
-- **Detail** (tap any area): yesterday / today + tomorrow / 7-day total, snow depth now and
-  forecast for tomorrow evening, the 7-day bar chart,
+- **Detail** (tap any area): yesterday / today + tomorrow / 7-day total, the resort's snow report (mountain / valley / new snow,
+  open lifts and slopes), the 7-day bar chart,
   and "Gegen-Check auf Bergfex". Swipe from the left edge to go back.
 - **Setup**: alarm and highlight thresholds, reload data, reload the app itself.
 
@@ -25,14 +25,13 @@ the top of `app.js` to change them).
 Daily `snowfall_sum` from [Open-Meteo](https://open-meteo.com/) (free, no API key), fetched
 straight from the phone in one request for all areas. "Heute + Morgen" is today's plus
 tomorrow's daily total, the same number the Streamlit app called "Neuschnee Morgen".
-Snow depth is measured: the latest `SCHNEE` value (cm) from the nearest GeoSphere Austria
-TAWES station (Semmering, Mönichkirchen, Mariazell, Lunz am See; `STATIONS` in `app.js`),
-CC BY 4.0. Stations stand in villages or on passes, so this is natural snow, not the piste
-depth a resort reports (Bergfex has that, but offers no API and blocks automated access).
-If GeoSphere can't be reached, the app falls back to Open-Meteo's modelled `snow_depth`,
-which also gives the "Morgen Abend" forecast on the detail page. The last
-result is kept on the device, so the app opens offline and shows when that data is from.
-It reloads on launch and whenever you come back to it after 15 minutes.
+Snow depth, open lifts and slopes come from each resort's own snow report (piste depth on
+the mountain and in the valley). Bergfex has no API and blocks automated access, and the
+browser can't read other sites directly, so a GitHub Action (`.github/workflows/snow.yml`)
+runs `tools/fetch_snow.py` every 2 hours from 06:10 to 20:10 Vienna time. It reads the
+public snow report pages on schneehoehen.de, which carry the lift companies' figures, and
+commits `snow.json` when something changed. The app loads that file from its own site.
+Start it by hand under Actions → Schneebericht → Run workflow.
 
 ## Host it (GitHub Pages)
 1. Repo → Settings → Pages → Deploy from branch → `main` / root.
