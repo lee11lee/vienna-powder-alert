@@ -7,7 +7,7 @@
 
 /* Bump with every change that gets shipped; Setup shows it, so it's easy to tell whether an
    update actually reached the phone. Bump the ?v= in index.html at the same time. */
-const APP_VERSION = 'v2 · 2026-12-14';
+const APP_VERSION = 'v3 · 2026-12-14';
 
 /* ---------- Ski areas (same list as the Streamlit app) ----------
    drive: minutes by car from Vienna. label: which side of its marker the map writes the
@@ -21,11 +21,23 @@ const RESORTS = [
   {id:'hochkar',        name:'Hochkar',       lat:47.73, lon:14.92, drive:150, label:'s',  bergfex:'https://www.bergfex.at/hochkar/schneebericht/'},
 ];
 const VIENNA = {lat:48.2082, lon:16.3738};
+
+/* Snow depth is measured, not modelled: the nearest GeoSphere Austria (ex-ZAMG) TAWES station
+   with a snow gauge. These stand in a village or on a pass, not on the piste, so they show
+   natural snow only. Bergfex has no public API and blocks automated access. */
+const STATIONS = {
+  '11383': {name:'Semmering', alt:988},
+  '11185': {name:'Mönichkirchen', alt:991},
+  '11171': {name:'Mariazell', alt:864},
+  '11170': {name:'Lunz am See', alt:612},
+};
+const STATION_FOR = { stuhleck:'11383', moenichkirchen:'11185', annaberg:'11171', gemeindealpe:'11171', oetscher:'11170', hochkar:'11170' };
 function findResort(id){ return RESORTS.find(r=>r.id===id); }
 
 /* ---------- Storage ---------- */
 const SETTINGS_KEY = 'powder_settings_v1';
 const FORECAST_KEY = 'powder_forecast_v1';
+const DATA_VERSION = 3;   // bumped when the stored shape changes, so old data is reloaded at once
 const DEFAULT_SETTINGS = { alarmCm:30, markCm:10 };   // the Streamlit app's fixed 30 cm alarm / 10 cm map colour
 const LIMITS = { alarmCm:[5,100], markCm:[1,50] };
 function readJSON(key){ try{ const raw = localStorage.getItem(key); return raw ? JSON.parse(raw) : null; }catch(e){ return null; } }
@@ -40,12 +52,40 @@ let Settings = Object.assign({}, DEFAULT_SETTINGS, readJSON(SETTINGS_KEY) || {})
    cached by v1, which then shows "–" until the next reload. */
 let Forecast = readJSON(FORECAST_KEY);
 if(!Forecast || !Forecast.fetchedAt || !Forecast.areas) Forecast = null;
+/* Forecast.stations: {[stationId]:{cm, time}} from GeoSphere; null when that request failed. */
 let Load = { busy:false, error:null };
 
 /* ---------- Fetching ----------
    One request for all areas: Open-Meteo takes comma-separated coordinates and answers with
    an array in the same order. past_days=1 puts yesterday first, then today and 6 more days. */
 const API = 'https://api.open-meteo.com/v1/forecast';
+const GEOSPHERE = 'https://dataset.api.hub.geosphere.at/v1/station/current/tawes-v1-10min';
+
+/* Latest snow depth per station. Its own request, so a GeoSphere outage never blocks the
+   snowfall forecast; the app then falls back to the model's snow depth. */
+async function fetchStations(signal){
+  try{
+    const ids = [...new Set(Object.values(STATION_FOR))];
+    const q = new URLSearchParams({parameters:'SCHNEE', station_ids:ids.join(',')});
+    const res = await fetch(GEOSPHERE + '?' + q, {signal, cache:'no-store'});
+    if(!res.ok) throw new Error('HTTP ' + res.status);
+    const body = await res.json();
+    const times = Array.isArray(body.timestamps) ? body.timestamps : [];
+    const out = {};
+    (body.features || []).forEach(f=>{
+      const p = f && f.properties, id = p && String(p.station);
+      const data = p && p.parameters && p.parameters.SCHNEE && p.parameters.SCHNEE.data;
+      if(!id || !Array.isArray(data)) return;
+      for(let i=data.length-1; i>=0; i--){
+        if(typeof data[i]==='number'){ out[id] = {cm:Math.max(0, Math.round(data[i])), time:times[i] || null}; break; }
+      }
+    });
+    return out;
+  }catch(err){
+    console.error('Loading GeoSphere snow depth failed:', err);
+    return null;
+  }
+}
 const FETCH_TIMEOUT_MS = 15000;
 const STALE_AFTER_MS = 15 * 60 * 1000;
 
@@ -63,6 +103,7 @@ async function refresh(){
       timezone: 'Europe/Vienna',
       past_days: '1',
     });
+    const stationsP = fetchStations(ctrl.signal);
     const res = await fetch(API + '?' + params, {signal:ctrl.signal, cache:'no-store'});
     if(!res.ok) throw new Error('HTTP ' + res.status);
     let body = await res.json();
@@ -80,7 +121,7 @@ async function refresh(){
         depth: hasDepth ? h.snow_depth.map(v => typeof v==='number' ? Math.round(v*100) : null) : [],
       };
     });
-    Forecast = { fetchedAt:new Date().toISOString(), areas };
+    Forecast = { v:DATA_VERSION, fetchedAt:new Date().toISOString(), areas, stations: await stationsP };
     writeJSON(FORECAST_KEY, Forecast);
   }catch(err){
     console.error('Loading the forecast failed:', err);
@@ -98,7 +139,7 @@ async function refresh(){
 function refreshIfStale(){
   const first = Forecast && Forecast.areas[RESORTS[0].id];
   const old = !Forecast || Date.now() - new Date(Forecast.fetchedAt).getTime() > STALE_AFTER_MS;
-  if(old || !first || !first.dates.includes(todayISO())) refresh();
+  if(old || !first || Forecast.v !== DATA_VERSION || !first.dates.includes(todayISO())) refresh();
   else render();
 }
 
@@ -121,8 +162,8 @@ function statsFor(r){
     week, weekDates,
     weekTotal: round1(week.reduce((s,v)=>s+v, 0)),
     elevation: a.elevation,
-    depth: depthAt(a, nowHourKey()),               // total snow on the ground now
-    depthTmrw: depthAt(a, tomorrowEveningKey()),   // forecast for the end of tomorrow
+    ...depthFor(r, a),
+    depthTmrw: depthAt(a, tomorrowEveningKey()),   // model forecast for the end of tomorrow
   };
 }
 /* Snow depth (cm) at a local hour "YYYY-MM-DDTHH:00": that hour, or the latest earlier hour
@@ -133,6 +174,13 @@ function depthAt(a, key){
     if(a.hours[i] <= key && typeof a.depth[i]==='number') return a.depth[i];
   }
   return null;
+}
+/* Total snow on the ground now: the station's measurement, else the model's value. */
+function depthFor(r, a){
+  const id = STATION_FOR[r.id], m = Forecast.stations && Forecast.stations[id];
+  if(m) return {depth:m.cm, depthSrc:'station', station:STATIONS[id], depthTime:m.time};
+  const v = depthAt(a, nowHourKey());
+  return {depth:v, depthSrc: v===null ? null : 'model', station:null, depthTime:null};
 }
 function nowHourKey(){ const d=new Date(); return todayISO()+'T'+pad2(d.getHours())+':00'; }
 function tomorrowEveningKey(){ const d=new Date(); d.setDate(d.getDate()+1);
@@ -310,7 +358,7 @@ function AreasScreen(){
       <span class="c-n${s.next>0?'':' zero'}">${fmtCm(s.next)}</span>
       <span class="chev">›</span>
     </button>`).join('');
-  html += `<div class="caption">Neuschnee in cm. Schneehöhe = Gesamtschnee am Boden laut Wettermodell. Antippen für die 7-Tage-Prognose und den Bergfex-Schneebericht.</div>`;
+  html += `<div class="caption">Neuschnee in cm. Schneehöhe = Naturschnee an der nächsten GeoSphere-Messstation. Antippen für die 7-Tage-Prognose und den Bergfex-Schneebericht.</div>`;
   return html;
 }
 
@@ -393,16 +441,25 @@ function ResortScreen(p){
   </div>`;
   html += `<div class="plate-row" style="margin-top:8px">
     <div class="plate-cell"><div class="pl">Schneehöhe jetzt</div><div class="pv">${fmtCm(s.depth)}<span class="unit"> cm</span></div></div>
-    <div class="plate-cell"><div class="pl">Morgen Abend</div><div class="pv">${fmtCm(s.depthTmrw)}<span class="unit"> cm</span></div></div>
+    <div class="plate-cell"><div class="pl">Morgen Abend (Modell)</div><div class="pv">${fmtCm(s.depthTmrw)}<span class="unit"> cm</span></div></div>
   </div>`;
+  html += `<div class="caption" style="margin-top:6px">${depthSourceText(s)}</div>`;
   html += `<span class="section-label">${s.week.length}-Tage Neuschnee-Trend</span>`;
   html += WeekChart(s);
-  html += `<div class="note">Schneehöhe und Neuschnee kommen aus dem Wettermodell, für die Seehöhe des Gitterpunkts unten. Kunstschnee und Pistenpräparierung sind nicht drin: die gemeldete Pistenschneehöhe steht auf Bergfex.</div>`;
+  html += `<div class="note">Schneehöhe jetzt = Naturschnee an der Messstation, nicht auf der Piste. Kunstschnee und Präparierung sind nicht drin: die gemeldete Pistenschneehöhe steht auf Bergfex.</div>`;
   html += `<a class="btn-primary" href="${r.bergfex}" target="_blank" rel="noopener">Gegen-Check auf Bergfex ↗</a>`;
   if(typeof s.elevation === 'number'){
     html += `<div class="caption">Prognose für ${Math.round(s.elevation)} m Seehöhe (Gitterpunkt des Wettermodells). Stand ${fmtStand(Forecast.fetchedAt)}.</div>`;
   }
   return html;
+}
+function depthSourceText(s){
+  if(s.depthSrc === 'station'){
+    const t = s.depthTime ? ', '+fmtStand(s.depthTime) : '';
+    return `Schneehöhe gemessen: Station ${escapeHtml(s.station.name)} (${s.station.alt} m), <a href="https://data.hub.geosphere.at/" target="_blank" rel="noopener">GeoSphere Austria</a>${t}.`;
+  }
+  if(s.depthSrc === 'model') return 'Messstation gerade nicht erreichbar: Schneehöhe aus dem Wettermodell.';
+  return 'Keine Schneehöhe verfügbar.';
 }
 function WeekChart(s){
   const m = chartMax(s.week), BAR = 150;
@@ -436,7 +493,7 @@ function SetupScreen(){
     html += `<span class="section-label">Auf den Home-Bildschirm</span>
       <div class="note" style="margin-top:0">In Safari auf Teilen tippen, dann „Zum Home-Bildschirm“. Danach startet Powder Alert wie eine App: eigenes Icon, Vollbild, und offline mit dem letzten Stand.</div>`;
   }
-  html += `<div class="caption">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Schneeberichte: Bergfex. Alles bleibt auf diesem Gerät: kein Konto, kein Server.</div>`;
+  html += `<div class="caption">Wetterdaten: <a href="https://open-meteo.com/" target="_blank" rel="noopener">Open-Meteo.com</a> (CC BY 4.0). Schneehöhe: <a href="https://data.hub.geosphere.at/" target="_blank" rel="noopener">GeoSphere Austria</a> (CC BY 4.0). Schneeberichte: Bergfex. Alles bleibt auf diesem Gerät: kein Konto, kein Server.</div>`;
   return html;
 }
 function stepperRow(label, sub, key, step){
