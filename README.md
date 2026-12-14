@@ -7,11 +7,14 @@ Streamlit version (`app.py`), which needed a Python server.
 
 ## What it shows
 - **Powder**: the alarm (default: 30 cm or more today + tomorrow in the best area) and the
-  top 3 spots, each with yesterday's snow, a 7-day sparkline and a Bergfex link.
-- **Gebiete**: all six areas, sorted by new snow or by drive time from Vienna.
+  top 3 spots, each with the current snow depth, yesterday's snow, a 7-day sparkline and a
+  Bergfex link.
+- **Gebiete**: all six areas with their snow depth, sorted by new snow, snow depth or drive
+  time from Vienna.
 - **Karte**: the areas and Vienna to scale; marker size = snow today + tomorrow, blue from
   10 cm. No map tiles, so it works offline too.
-- **Detail** (tap any area): yesterday / today + tomorrow / 7-day total, the 7-day bar chart,
+- **Detail** (tap any area): yesterday / today + tomorrow / 7-day total, snow depth now and
+  forecast for tomorrow evening, the 7-day bar chart,
   and "Gegen-Check auf Bergfex". Swipe from the left edge to go back.
 - **Setup**: alarm and highlight thresholds, reload data, reload the app itself.
 
@@ -21,7 +24,10 @@ the top of `app.js` to change them).
 ## Data
 Daily `snowfall_sum` from [Open-Meteo](https://open-meteo.com/) (free, no API key), fetched
 straight from the phone in one request for all areas. "Heute + Morgen" is today's plus
-tomorrow's daily total, the same number the Streamlit app called "Neuschnee Morgen". The last
+tomorrow's daily total, the same number the Streamlit app called "Neuschnee Morgen".
+Snow depth is Open-Meteo's hourly `snow_depth` (modelled snow on the ground at the grid
+point's elevation, converted to cm). It knows nothing about artificial snow or grooming, so
+it can differ a lot from the piste depth a resort reports; Bergfex has that. The last
 result is kept on the device, so the app opens offline and shows when that data is from.
 It reloads on launch and whenever you come back to it after 15 minutes.
 

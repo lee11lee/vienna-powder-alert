@@ -7,7 +7,7 @@
 
 /* Bump with every change that gets shipped; Setup shows it, so it's easy to tell whether an
    update actually reached the phone. Bump the ?v= in index.html at the same time. */
-const APP_VERSION = 'v1 · 2026-11-15';
+const APP_VERSION = 'v2 · 2026-12-14';
 
 /* ---------- Ski areas (same list as the Streamlit app) ----------
    drive: minutes by car from Vienna. label: which side of its marker the map writes the
@@ -35,7 +35,9 @@ function writeJSON(key, val){
 }
 let Settings = Object.assign({}, DEFAULT_SETTINGS, readJSON(SETTINGS_KEY) || {});
 
-/* Last forecast that loaded: {fetchedAt, areas:{[id]:{dates, snow, elevation}}}. */
+/* Last forecast that loaded: {fetchedAt, areas:{[id]:{dates, snow, elevation, hours, depth}}}.
+   hours/depth: hourly snow depth in cm (local time, "YYYY-MM-DDTHH:00"); missing in data
+   cached by v1, which then shows "–" until the next reload. */
 let Forecast = readJSON(FORECAST_KEY);
 if(!Forecast || !Forecast.fetchedAt || !Forecast.areas) Forecast = null;
 let Load = { busy:false, error:null };
@@ -57,6 +59,7 @@ async function refresh(){
       latitude: RESORTS.map(r=>r.lat).join(','),
       longitude: RESORTS.map(r=>r.lon).join(','),
       daily: 'snowfall_sum',
+      hourly: 'snow_depth',   // metres of snow on the ground, per hour
       timezone: 'Europe/Vienna',
       past_days: '1',
     });
@@ -69,7 +72,13 @@ async function refresh(){
     RESORTS.forEach((r,i)=>{
       const d = body[i] && body[i].daily;
       if(!d || !Array.isArray(d.time) || !Array.isArray(d.snowfall_sum)) throw new Error('No daily data for '+r.name);
-      areas[r.id] = { dates:d.time, snow:d.snowfall_sum, elevation:body[i].elevation };
+      const h = body[i].hourly;
+      const hasDepth = h && Array.isArray(h.time) && Array.isArray(h.snow_depth);
+      areas[r.id] = {
+        dates:d.time, snow:d.snowfall_sum, elevation:body[i].elevation,
+        hours: hasDepth ? h.time : [],
+        depth: hasDepth ? h.snow_depth.map(v => typeof v==='number' ? Math.round(v*100) : null) : [],
+      };
     });
     Forecast = { fetchedAt:new Date().toISOString(), areas };
     writeJSON(FORECAST_KEY, Forecast);
@@ -112,11 +121,26 @@ function statsFor(r){
     week, weekDates,
     weekTotal: round1(week.reduce((s,v)=>s+v, 0)),
     elevation: a.elevation,
+    depth: depthAt(a, nowHourKey()),               // total snow on the ground now
+    depthTmrw: depthAt(a, tomorrowEveningKey()),   // forecast for the end of tomorrow
   };
 }
+/* Snow depth (cm) at a local hour "YYYY-MM-DDTHH:00": that hour, or the latest earlier hour
+   that has a value. ISO strings in the same format compare correctly as plain strings. */
+function depthAt(a, key){
+  if(!a || !Array.isArray(a.hours) || !a.hours.length) return null;
+  for(let i=a.hours.length-1; i>=0; i--){
+    if(a.hours[i] <= key && typeof a.depth[i]==='number') return a.depth[i];
+  }
+  return null;
+}
+function nowHourKey(){ const d=new Date(); return todayISO()+'T'+pad2(d.getHours())+':00'; }
+function tomorrowEveningKey(){ const d=new Date(); d.setDate(d.getDate()+1);
+  return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate())+'T23:00'; }
 function allStats(){ return RESORTS.map(statsFor).filter(Boolean); }
 function bySnow(a,b){ return (b.next - a.next) || (a.resort.drive - b.resort.drive); }
 function byDrive(a,b){ return a.resort.drive - b.resort.drive; }
+function byDepth(a,b){ return ((b.depth ?? -1) - (a.depth ?? -1)) || bySnow(a,b); }
 
 /* ---------- Formatting ---------- */
 const WD = ['So','Mo','Di','Mi','Do','Fr','Sa'];
@@ -126,6 +150,7 @@ function pad2(n){ return String(n).padStart(2,'0'); }
 function todayISO(){ const d=new Date(); return d.getFullYear()+'-'+pad2(d.getMonth()+1)+'-'+pad2(d.getDate()); }
 function parseISODate(s){ const [y,m,d] = s.split('-').map(Number); return new Date(y, m-1, d); }
 function fmtCm(v){ return v===null || v===undefined ? '–' : NUM.format(v); }
+function depthText(v){ return v===null || v===undefined ? 'Schneehöhe –' : 'Schneehöhe '+NUM.format(v)+' cm'; }
 function fmtStand(iso){
   const d = new Date(iso), hm = pad2(d.getHours())+':'+pad2(d.getMinutes());
   return d.toDateString()===new Date().toDateString() ? hm : d.getDate()+'.'+(d.getMonth()+1)+'. '+hm;
@@ -258,7 +283,7 @@ function SpotCard(s, i){
   return `<div class="spot-card" role="button" onclick="A.openResort('${r.id}')">
     <div class="top">
       <span class="rank">${i+1}</span>
-      <div class="who"><div class="name">${escapeHtml(r.name)}</div><div class="meta">${r.drive} Min. ab Wien</div></div>
+      <div class="who"><div class="name">${escapeHtml(r.name)}</div><div class="meta">${depthText(s.depth)} · ${r.drive} Min.</div></div>
       <div class="big-num"><div class="num${s.next>0?'':' zero'}">${fmtCm(s.next)}<span class="unit"> cm</span></div><div class="label">Heute + Morgen</div></div>
     </div>
     <div class="foot">
@@ -274,18 +299,18 @@ function AreasScreen(){
   const st = allStats();
   let html = screenHeader('Gebiete');
   if(!st.length) return html + noDataBlock();
-  st.sort(UIState.areaSort==='drive' ? byDrive : bySnow);
+  st.sort(UIState.areaSort==='drive' ? byDrive : UIState.areaSort==='depth' ? byDepth : bySnow);
   html += errorLine();
-  html += `<div class="seg-row">${[['snow','Neuschnee'],['drive','Anfahrt']].map(([k,l])=>
+  html += `<div class="seg-row">${[['snow','Neuschnee'],['depth','Schneehöhe'],['drive','Anfahrt']].map(([k,l])=>
     `<button class="seg-btn${UIState.areaSort===k?' on':''}" onclick="A.setAreaSort('${k}')">${l}</button>`).join('')}</div>`;
   html += `<div class="area-head"><span class="c-name">Gebiet</span><span class="c-y">Gestern</span><span class="c-n">Heute+Morgen</span><span class="chev"></span></div>`;
   html += st.map(s=>`<button class="area-row" onclick="A.openResort('${s.resort.id}')">
-      <div class="c-name"><div class="name">${escapeHtml(s.resort.name)}</div><div class="sub">${s.resort.drive} Min. Anfahrt</div></div>
+      <div class="c-name"><div class="name">${escapeHtml(s.resort.name)}</div><div class="sub">${depthText(s.depth)} · ${s.resort.drive} Min.</div></div>
       <span class="c-y">${fmtCm(s.yday)}</span>
       <span class="c-n${s.next>0?'':' zero'}">${fmtCm(s.next)}</span>
       <span class="chev">›</span>
     </button>`).join('');
-  html += `<div class="caption">Neuschnee in cm. Antippen für die 7-Tage-Prognose und den Bergfex-Schneebericht.</div>`;
+  html += `<div class="caption">Neuschnee in cm. Schneehöhe = Gesamtschnee am Boden laut Wettermodell. Antippen für die 7-Tage-Prognose und den Bergfex-Schneebericht.</div>`;
   return html;
 }
 
@@ -366,9 +391,13 @@ function ResortScreen(p){
     <div class="plate-cell${mark?' fill':''}"><div class="pl">Heute + Morgen</div><div class="pv">${fmtCm(s.next)}<span class="unit"> cm</span></div></div>
     <div class="plate-cell"><div class="pl">${s.week.length} Tage</div><div class="pv">${fmtCm(s.weekTotal)}<span class="unit"> cm</span></div></div>
   </div>`;
+  html += `<div class="plate-row" style="margin-top:8px">
+    <div class="plate-cell"><div class="pl">Schneehöhe jetzt</div><div class="pv">${fmtCm(s.depth)}<span class="unit"> cm</span></div></div>
+    <div class="plate-cell"><div class="pl">Morgen Abend</div><div class="pv">${fmtCm(s.depthTmrw)}<span class="unit"> cm</span></div></div>
+  </div>`;
   html += `<span class="section-label">${s.week.length}-Tage Neuschnee-Trend</span>`;
   html += WeekChart(s);
-  html += `<div class="note">Das ist Neuschnee laut Prognose. Für die Gesamtschneehöhe auf der Piste bitte den Bergfex-Check nutzen.</div>`;
+  html += `<div class="note">Schneehöhe und Neuschnee kommen aus dem Wettermodell, für die Seehöhe des Gitterpunkts unten. Kunstschnee und Pistenpräparierung sind nicht drin: die gemeldete Pistenschneehöhe steht auf Bergfex.</div>`;
   html += `<a class="btn-primary" href="${r.bergfex}" target="_blank" rel="noopener">Gegen-Check auf Bergfex ↗</a>`;
   if(typeof s.elevation === 'number'){
     html += `<div class="caption">Prognose für ${Math.round(s.elevation)} m Seehöhe (Gitterpunkt des Wettermodells). Stand ${fmtStand(Forecast.fetchedAt)}.</div>`;
