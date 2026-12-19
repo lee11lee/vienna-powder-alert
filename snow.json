@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-19T10:43:17Z",
+ "fetchedAt": "2026-12-19T15:53:08Z",
  "areas": {
   "stuhleck": {
    "berg": 70,
@@ -17,7 +17,7 @@
     "total": 26.5,
     "unit": "km"
    },
-   "letzterSchneefall": "2026-12-12",
+   "letzterSchneefall": "2026-12-13",
    "gemeldet": "2026-12-19",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/stuhleck"
   },
