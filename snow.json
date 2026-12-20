@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-19T15:53:08Z",
+ "fetchedAt": "2026-12-20T10:46:31Z",
  "areas": {
   "stuhleck": {
    "berg": 70,
@@ -18,7 +18,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-13",
-   "gemeldet": "2026-12-19",
+   "gemeldet": "2026-12-20",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/stuhleck"
   },
   "moenichkirchen": {
@@ -38,7 +38,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-11-26",
-   "gemeldet": "2026-12-19",
+   "gemeldet": "2026-12-20",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/skischaukel-moenichkirchen-mariensee"
   },
   "annaberg": {
@@ -48,17 +48,17 @@
    "zustand": "griffig",
    "pistenzustand": "sehr gut",
    "lifte": {
-    "open": 6.0,
+    "open": 4.0,
     "total": 6.0,
     "unit": ""
    },
    "pisten": {
-    "open": 12.0,
+    "open": 8.0,
     "total": 12.5,
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-15",
-   "gemeldet": "2026-12-19",
+   "gemeldet": "2026-12-20",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/voralpen-annaberg"
   },
   "gemeindealpe": {
@@ -68,7 +68,7 @@
    "zustand": "griffig",
    "pistenzustand": "gut",
    "lifte": {
-    "open": 4.0,
+    "open": 3.0,
     "total": 4.0,
     "unit": ""
    },
@@ -78,7 +78,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-15",
-   "gemeldet": "2026-12-19",
+   "gemeldet": "2026-12-20",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/gemeindealpe"
   },
   "oetscher": {
@@ -98,7 +98,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-15",
-   "gemeldet": "2026-12-19",
+   "gemeldet": "2026-12-20",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/oetscher"
   },
   "hochkar": {
@@ -108,17 +108,17 @@
    "zustand": "griffig",
    "pistenzustand": "gut",
    "lifte": {
-    "open": 4.0,
+    "open": 6.0,
     "total": 8.0,
     "unit": ""
    },
    "pisten": {
-    "open": 15.0,
+    "open": 14.0,
     "total": 19.2,
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-14",
-   "gemeldet": "2026-12-19",
+   "gemeldet": "2026-12-20",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/goestling-hochkar"
   }
  }
