@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-27T11:45:22Z",
+ "fetchedAt": "2026-12-28T14:09:49Z",
  "areas": {
   "stuhleck": {
    "berg": 85,
@@ -18,7 +18,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-25",
-   "gemeldet": "2026-12-27",
+   "gemeldet": "2026-12-28",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/stuhleck"
   },
   "moenichkirchen": {
@@ -26,25 +26,25 @@
    "tal": 30,
    "neu": 0,
    "zustand": "griffig",
-   "pistenzustand": null,
+   "pistenzustand": "gut",
    "lifte": {
     "open": 6.0,
     "total": 6.0,
     "unit": ""
    },
    "pisten": {
-    "open": 5.0,
+    "open": 11.0,
     "total": 12.6,
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-14",
-   "gemeldet": "2026-12-27",
+   "gemeldet": "2026-12-28",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/skischaukel-moenichkirchen-mariensee"
   },
   "annaberg": {
    "berg": 100,
    "tal": 50,
-   "neu": 0,
+   "neu": 3,
    "zustand": "griffig",
    "pistenzustand": "sehr gut",
    "lifte": {
@@ -57,14 +57,14 @@
     "total": 12.5,
     "unit": "km"
    },
-   "letzterSchneefall": "2026-12-25",
-   "gemeldet": "2026-12-27",
+   "letzterSchneefall": "2026-12-28",
+   "gemeldet": "2026-12-28",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/voralpen-annaberg"
   },
   "gemeindealpe": {
    "berg": 120,
    "tal": 50,
-   "neu": 0,
+   "neu": 10,
    "zustand": "griffig",
    "pistenzustand": "gut",
    "lifte": {
@@ -73,12 +73,12 @@
     "unit": ""
    },
    "pisten": {
-    "open": 10.0,
+    "open": 11.0,
     "total": 15.5,
     "unit": "km"
    },
-   "letzterSchneefall": "2026-12-15",
-   "gemeldet": "2026-12-27",
+   "letzterSchneefall": "2026-12-27",
+   "gemeldet": "2026-12-28",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/gemeindealpe"
   },
   "oetscher": {
@@ -98,7 +98,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-25",
-   "gemeldet": "2026-12-27",
+   "gemeldet": "2026-12-28",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/oetscher"
   },
   "hochkar": {
@@ -108,17 +108,17 @@
    "zustand": "griffig",
    "pistenzustand": "sehr gut",
    "lifte": {
-    "open": 8.0,
+    "open": 5.0,
     "total": 8.0,
     "unit": ""
    },
    "pisten": {
-    "open": 14.9,
+    "open": 6.1,
     "total": 19.2,
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-25",
-   "gemeldet": "2026-12-27",
+   "gemeldet": "2026-12-28",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/goestling-hochkar"
   }
  }
