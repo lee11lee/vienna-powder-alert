@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-30T12:47:33Z",
+ "fetchedAt": "2026-12-31T13:01:46Z",
  "areas": {
   "stuhleck": {
    "berg": 95,
@@ -18,7 +18,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-25",
-   "gemeldet": "2026-12-30",
+   "gemeldet": "2026-12-31",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/stuhleck"
   },
   "moenichkirchen": {
@@ -58,12 +58,12 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-28",
-   "gemeldet": "2026-12-30",
+   "gemeldet": "2026-12-31",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/voralpen-annaberg"
   },
   "gemeindealpe": {
    "berg": 120,
-   "tal": 50,
+   "tal": 40,
    "neu": 0,
    "zustand": "griffig",
    "pistenzustand": "gut",
@@ -73,12 +73,12 @@
     "unit": ""
    },
    "pisten": {
-    "open": 14.0,
+    "open": 15.0,
     "total": 15.5,
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-27",
-   "gemeldet": "2026-12-30",
+   "gemeldet": "2026-12-31",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/gemeindealpe"
   },
   "oetscher": {
@@ -98,7 +98,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-28",
-   "gemeldet": "2026-12-30",
+   "gemeldet": "2026-12-31",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/oetscher"
   },
   "hochkar": {
@@ -118,7 +118,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-28",
-   "gemeldet": "2026-12-30",
+   "gemeldet": "2026-12-31",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/goestling-hochkar"
   }
  }
