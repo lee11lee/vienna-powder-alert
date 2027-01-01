@@ -1,5 +1,5 @@
 {
- "fetchedAt": "2026-12-31T13:01:46Z",
+ "fetchedAt": "2027-01-01T13:36:46Z",
  "areas": {
   "stuhleck": {
    "berg": 95,
@@ -18,7 +18,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-25",
-   "gemeldet": "2026-12-31",
+   "gemeldet": "2027-01-01",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/stuhleck"
   },
   "moenichkirchen": {
@@ -38,7 +38,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-14",
-   "gemeldet": "2026-12-30",
+   "gemeldet": "2027-01-01",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/skischaukel-moenichkirchen-mariensee"
   },
   "annaberg": {
@@ -46,7 +46,7 @@
    "tal": 50,
    "neu": 0,
    "zustand": "griffig",
-   "pistenzustand": "gut",
+   "pistenzustand": "sehr gut",
    "lifte": {
     "open": 6.0,
     "total": 6.0,
@@ -58,7 +58,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-28",
-   "gemeldet": "2026-12-31",
+   "gemeldet": "2027-01-01",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/voralpen-annaberg"
   },
   "gemeindealpe": {
@@ -78,7 +78,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-27",
-   "gemeldet": "2026-12-31",
+   "gemeldet": "2027-01-01",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/gemeindealpe"
   },
   "oetscher": {
@@ -98,7 +98,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-28",
-   "gemeldet": "2026-12-31",
+   "gemeldet": "2027-01-01",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/oetscher"
   },
   "hochkar": {
@@ -118,7 +118,7 @@
     "unit": "km"
    },
    "letzterSchneefall": "2026-12-28",
-   "gemeldet": "2026-12-31",
+   "gemeldet": "2027-01-01",
    "quelle": "https://www.schneehoehen.de/skigebiete/schneebericht/goestling-hochkar"
   }
  }
